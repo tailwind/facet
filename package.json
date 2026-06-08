@@ -1,5 +1,5 @@
 {
-  "name": "@faceteer/facet",
+  "name": "@tailwind/facet",
   "version": "1.6.2",
   "description": "",
   "main": "index.js",
@@ -24,14 +24,14 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/faceteer/facet.git"
+    "url": "git+https://github.com/tailwind/facet.git"
   },
   "author": "Alex McKenzie",
   "license": "MIT",
   "bugs": {
-    "url": "https://github.com/faceteer/facet/issues"
+    "url": "https://github.com/tailwind/facet/issues"
   },
-  "homepage": "https://github.com/faceteer/facet#readme",
+  "homepage": "https://github.com/tailwind/facet#readme",
   "devDependencies": {
     "@types/jest": "^27.0.1",
     "@types/node": "^15.6.1",
