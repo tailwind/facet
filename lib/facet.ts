@@ -15,6 +15,18 @@ import {
 import msgpack from '@msgpack/msgpack';
 import cbor from 'cbor';
 export type Validator<T> = (input: unknown) => T;
+/**
+ * Called when a record read from DynamoDB fails validation
+ * during a query or list.
+ *
+ * This is a notification sink only — the offending record is
+ * always filtered out of the results regardless of what the
+ * handler does.
+ */
+export type ValidationErrorHandler = (
+	error: unknown,
+	record: DynamoDB.AttributeMap,
+) => void;
 import zlib from 'zlib';
 import { getBatchItems, getSingleItem } from './get';
 import { PartitionQuery } from './query';
@@ -142,6 +154,15 @@ export interface FacetOptions<
 	validator: Validator<T>;
 
 	/**
+	 * An optional callback invoked whenever a record read from
+	 * DynamoDB fails validation during a query or list.
+	 *
+	 * This is a notification sink only: the offending record is
+	 * always filtered out of the results.
+	 */
+	onValidationError?: ValidationErrorHandler;
+
+	/**
 	 * The delimiter used when constructing composite keys
 	 * for Dynamo DB records
 	 *
@@ -267,11 +288,14 @@ export class Facet<
 
 	readonly delimiter: string;
 
+	readonly onValidationError?: ValidationErrorHandler;
+
 	constructor({
 		PK,
 		SK,
 		indexes = {},
 		validator,
+		onValidationError,
 		delimiter = '_',
 		raw,
 		compress,
@@ -328,6 +352,7 @@ export class Facet<
 		this.#PK = PK;
 		this.#SK = SK;
 		this.#validator = validator;
+		this.onValidationError = onValidationError;
 		this.delimiter = delimiter;
 		this.#raw = raw;
 		this.#compress = !!compress;

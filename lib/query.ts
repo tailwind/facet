@@ -2,7 +2,7 @@ import { decodeCursor, encodeCursor } from './cursor';
 import { Facet, FacetIndex } from './facet';
 import * as expressionBuilder from '@faceteer/expression-builder';
 import { IndexKeyNameMap, PK, SK } from './keys';
-import type { QueryInput } from 'aws-sdk/clients/dynamodb';
+import type { ItemList, QueryInput } from 'aws-sdk/clients/dynamodb';
 
 export interface PartitionQueryOptions<
 	T,
@@ -97,6 +97,26 @@ export class PartitionQuery<
 	}
 
 	/**
+	 * Convert raw DynamoDB items into validated records, skipping
+	 * any record that fails validation.
+	 *
+	 * Skipped records are reported to the facet's `onValidationError`
+	 * handler if one is configured.
+	 */
+	private collect(items: ItemList | undefined, into: T[]) {
+		if (!items) {
+			return;
+		}
+		for (const item of items) {
+			try {
+				into.push(this.#facet.out(item));
+			} catch (error) {
+				this.#facet.onValidationError?.(error, item);
+			}
+		}
+	}
+
+	/**
 	 * Get records from a partition by a comparison with the sort key.
 	 */
 	private async compare(
@@ -165,11 +185,7 @@ export class PartitionQuery<
 		/**
 		 * Gather any items that were returned
 		 */
-		if (results.Items) {
-			results.Items.forEach((item) => {
-				queryResult.records.push(this.#facet.out(item));
-			});
-		}
+		this.collect(results.Items, queryResult.records);
 
 		/**
 		 * Attach the cursor if needed
@@ -327,11 +343,7 @@ export class PartitionQuery<
 		/**
 		 * Gather any items that were returned
 		 */
-		if (results.Items) {
-			results.Items.forEach((item) => {
-				queryResult.records.push(this.#facet.out(item));
-			});
-		}
+		this.collect(results.Items, queryResult.records);
 
 		/**
 		 * Attach the cursor if needed
@@ -435,11 +447,7 @@ export class PartitionQuery<
 		/**
 		 * Gather any items that were returned
 		 */
-		if (results.Items) {
-			results.Items.forEach((item) => {
-				queryResult.records.push(this.#facet.out(item));
-			});
-		}
+		this.collect(results.Items, queryResult.records);
 
 		/**
 		 * Attach the cursor if needed
